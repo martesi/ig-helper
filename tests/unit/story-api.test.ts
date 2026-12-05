@@ -1,10 +1,8 @@
-import { expect, mock, test } from 'bun:test';
+import { expect, test } from 'bun:test';
+import { mockMediaState } from './fixtures/media-state';
 import { normalizeStoryResponse } from '../../src/shared/instagram-data.ts';
 
-mock.module('../../src/settings/state.ts', () => ({
-    userIdCache: new Map(),
-    state: { GL_logger: [] },
-}));
+mockMediaState();
 
 const { getHighlightStories, getStories } = await import('../../src/shared/api.ts');
 

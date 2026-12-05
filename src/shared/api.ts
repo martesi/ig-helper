@@ -298,9 +298,8 @@ function hasUsableModernMedia(media: z.infer<typeof modernMediaSchema>): boolean
     if (media.media_type === 8 && !media.carousel_media?.length) return false;
     const items = media.carousel_media ?? [media];
     return items.length > 0 && items.every(item => {
-        if (!isMediaURL(item.image_versions2.candidates[0]?.url)) return false;
         if (item.media_type === 2 || item.video_versions != null) return isMediaURL(item.video_versions?.[0]?.url);
-        return true;
+        return isMediaURL(item.image_versions2.candidates[0]?.url);
     });
 }
 
@@ -401,6 +400,23 @@ export async function getBlobMediaWithQueryID(postPath: string, request: Request
     });
     rememberMediaOwner(media.owner ?? media.user);
     return normalizeModernMedia(media, fallbackUsername);
+}
+
+/** Look up an image for a thumbnail without reusing a posterless DOM result. */
+export async function getVideoThumbnailFromMetadata(
+    postPath: string,
+    target: { position: number; mediaId?: string } = { position: 1 },
+    request: Request = GM_xmlhttpRequest,
+): Promise<string | null> {
+    const media = await getBlobMediaWithQueryID(postPath, request);
+    const item = media.carousel_media
+        ? media.carousel_media[target.position - 1]
+        : target.position === 1 ? media : undefined;
+    if (!item?.video_versions?.length) return null;
+    // DOM-only IDs are synthetic and may match only a single-video post.
+    // For carousels, require the selected child ID as well as its position.
+    if (media.carousel_media && (!target.mediaId || target.mediaId !== item.pk)) return null;
+    return item.image_versions2.candidates.find(candidate => isMediaURL(candidate.url))?.url ?? null;
 }
 
 function rememberMediaOwner(owner: unknown) {

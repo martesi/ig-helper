@@ -1,11 +1,11 @@
 import $ from 'jquery';
 import { USER_SETTING, state } from "../settings/state";
-import { getPostOwner, getMediaInfo, isMediaApiAuthError } from "./api";
+import { getPostOwner, getMediaInfo, getVideoThumbnailFromMetadata, isMediaApiAuthError } from "./api";
 import { getImageFromCache } from "../features/media/image-cache";
 import { getInstagramImageScale, selectMediaApiImageURL } from './instagram-image';
 import { _i18n } from "./i18n";
 import { logger } from "./logger";
-import { saveFiles, type SaveMetadata } from "./download";
+import { saveFiles, saveThumbnailFile, type SaveMetadata } from "./download";
 import { tryHandleDashFromMediaItem } from "./dash";
 import { openNewTab, replaceSameOriginHost } from "./navigation";
 import { showToast, updateLoadingBar } from "./ui/status.tsx";
@@ -25,7 +25,7 @@ export function showMediaActionFailure(error: unknown, fallbackMessage: string) 
     );
 }
 
-export function saveMediaThumbnail($element: JQuery<Element> | Element, fallbackPostPath: string | null = null) {
+export async function saveMediaThumbnail($element: JQuery<Element> | Element, fallbackPostPath: string | null = null) {
     const $link = $($element);
     let timestamp = Date.now();
     if (USER_SETTING.RENAME_PUBLISH_DATE && $link.attr('datetime')) {
@@ -34,17 +34,22 @@ export function saveMediaThumbnail($element: JQuery<Element> | Element, fallback
 
     const mediaId = $link.attr('media-id');
     const cached = USER_SETTING.CAPTURE_IMAGE_VIA_MEDIA_CACHE && mediaId ? getImageFromCache(mediaId) : null;
-    const source = cached ?? $link.find('img').first().attr('src');
-    if (!source) return Promise.resolve(false);
+    const shortcode = String($link.data('path') ?? fallbackPostPath ?? '');
+    const position = Number($link.attr('data-globalindex'));
+    const preview = cached ?? $link.attr('data-preview');
+    const source = preview || (shortcode && $link.data('type') === 'mp4' && Number.isSafeInteger(position) && position > 0
+        ? await getVideoThumbnailFromMetadata(shortcode, { position, mediaId })
+        : null);
+    if (!source) return false;
 
     if (cached) logger('[Restore Cached postThumbnail]', mediaId);
 
-    return saveFiles(source, {
+    return saveThumbnailFile(source, {
         username: $link.data('username'),
         sourceType: 'thumbnail',
         timestamp,
         filetype: 'jpg',
-        shortcode: $link.data('path') ?? fallbackPostPath,
+        shortcode,
     });
 }
 
