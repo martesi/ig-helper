@@ -1,9 +1,7 @@
-import { expect, mock, test } from 'bun:test';
+import { expect, test } from 'bun:test';
+import { mockMediaState } from './fixtures/media-state';
 
-mock.module('../../src/settings/state.ts', () => ({
-    userIdCache: new Map(),
-    state: { GL_logger: [] },
-}));
+mockMediaState();
 const { extractMediaFromDOM } = await import('../../src/shared/dom-media');
 
 test('extractMediaFromDOM extracts video and manifest from video element React fiber', async () => {

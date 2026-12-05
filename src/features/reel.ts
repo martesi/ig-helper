@@ -4,7 +4,7 @@ import { saveFiles, saveThumbnailFile, type SaveMetadata } from "../shared/downl
 import { openNewTab } from "../shared/navigation";
 import { triggerReactClickHandler } from "../shared/react";
 import { logger } from "../shared/logger";
-import { getBlobMedia } from "../shared/api";
+import { getBlobMedia, getVideoThumbnailFromMetadata } from "../shared/api";
 import { filterResourceData } from "./post/post";
 import { mountReelControls } from "./reel/controls.tsx";
 import { currentRouteScope } from "../shared/route-scope";
@@ -50,7 +50,7 @@ export async function onReels(isDownload = false, isVideo = false, isPreview = f
                     }
                 }
                 else {
-                    const imageUrl = media.display_resources.at(-1)?.src;
+                    const imageUrl = media.display_resources.at(-1)?.src || (!isVideo ? await getVideoThumbnailFromMetadata(reelsPath) : null);
                     if (!imageUrl) throw new Error('Reel response has no image URL');
                     if (isPreview) {
                         openNewTab(imageUrl);
@@ -86,7 +86,7 @@ export async function onReels(isDownload = false, isVideo = false, isPreview = f
                     }
                 }
                 else {
-                    const imageUrl = media.image_versions2.candidates[0]?.url;
+                    const imageUrl = media.image_versions2.candidates[0]?.url || (!isVideo ? await getVideoThumbnailFromMetadata(reelsPath) : null);
                     if (!imageUrl) throw new Error('Reel response has no image URL');
                     if (isPreview) {
                         openNewTab(imageUrl);

@@ -1,11 +1,11 @@
 import { expect, mock, test } from 'bun:test';
+import { mockMediaState } from './fixtures/media-state';
 
 // The Media API needs only this state; no browser DOM or Instagram cookies are required.
-mock.module('../../src/settings/state.ts', () => ({
-    userIdCache: new Map(),
-    state: { GL_logger: [] },
-}));
-const { getBlobMedia, getBlobMediaWithQueryID } = await import('../../src/shared/api.ts');
+mockMediaState();
+mock.module('../../src/shared/ui/status.tsx', () => ({ updateLoadingBar() {} }));
+const { saveThumbnailFile } = await import('../../src/shared/download.ts');
+const { getBlobMedia, getBlobMediaWithQueryID, getVideoThumbnailFromMetadata } = await import('../../src/shared/api.ts');
 
 const shortcode = 'DeitHxulGZK';
 const videoURL = 'https://cdn.example.test/video.mp4';
@@ -204,4 +204,80 @@ test('legacy video without a video URL falls back to usable modern media', async
     const result = await withFakePage(() => getBlobMedia(shortcode, fake.request));
     expect(result.type).toBe('query_id');
     expect(fake.calls.map(call => call.anonymous)).toEqual([true, true]);
+});
+
+test('thumbnail lookup bypasses posterless embedded video without changing video lookup', async () => {
+    const fake = fakeRequests({ body: webInfo(videoMedia()) });
+    const posterless = { ...videoMedia(), image_versions2: { candidates: [] } };
+    await withFakePage(async () => {
+        const ordinary = await getBlobMedia(shortcode, fake.request);
+        expect(ordinary.type).toBe('query_id');
+        if (ordinary.type !== 'query_id') throw new Error('Expected embedded modern media');
+        expect(ordinary.data.video_versions?.[0]?.url).toBe(videoURL);
+        expect(fake.calls).toHaveLength(0);
+        expect(await getVideoThumbnailFromMetadata(shortcode, undefined, fake.request)).toBe('https://cdn.example.test/thumb.jpg');
+    }, [JSON.stringify(posterless)]);
+    expect(fake.calls).toHaveLength(1);
+    expect(fake.calls[0].url).toContain('query_id=');
+});
+
+test('thumbnail lookup saves no candidate when metadata still has no image', async () => {
+    const fake = fakeRequests({ body: webInfo({ ...videoMedia(), image_versions2: { candidates: [] } }) });
+    expect(await withFakePage(() => getVideoThumbnailFromMetadata(shortcode, undefined, fake.request))).toBeNull();
+    expect(fake.calls).toHaveLength(1);
+});
+
+test('thumbnail fallback matches the selected carousel video without using another item', async () => {
+    const first = { ...videoMedia(), pk: '501' };
+    const second = { ...videoMedia(), pk: '502', image_versions2: { candidates: [{ url: 'https://cdn.example.test/second.jpg' }] } };
+    const carousel = { ...videoMedia(null), media_type: 8, carousel_media: [first, second] };
+    const fake = fakeRequests({ body: webInfo(carousel) }, { body: webInfo(carousel) }, { body: webInfo(carousel) });
+    await withFakePage(async () => {
+        expect(await getVideoThumbnailFromMetadata(shortcode, { position: 2, mediaId: '502' }, fake.request)).toBe('https://cdn.example.test/second.jpg');
+        expect(await getVideoThumbnailFromMetadata(shortcode, { position: 2, mediaId: '501' }, fake.request)).toBeNull();
+        expect(await getVideoThumbnailFromMetadata(shortcode, undefined, fake.request)).toBeNull();
+    });
+});
+
+test('thumbnail metadata and byte-checked saving work together for Post and Reel fixtures', async () => {
+    const picture = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0);
+    const imageURL = 'https://cdn.example.test/thumb.jpg';
+    const previousFetch = globalThis.fetch;
+    const previousDownload = globalThis.GM_download;
+    const assets: string[] = [];
+    const files: Array<{ name: string; bytes: number[] }> = [];
+    globalThis.fetch = ((url: string) => {
+        assets.push(url);
+        return Promise.resolve(new Response(picture));
+    }) as typeof fetch;
+    globalThis.GM_download = details => {
+        if (typeof details === 'string') throw new Error('Expected named download request');
+        void previousFetch(details.url).then(response => response.arrayBuffer()).then(buffer => {
+            files.push({ name: details.name, bytes: [...new Uint8Array(buffer)] });
+            details.onload?.();
+        }, () => details.onerror?.({ error: 'not_permitted' } as Tampermonkey.DownloadErrorResponse));
+        return { abort: () => false };
+    };
+    try {
+        await withFakePage(async () => {
+            for (const sourceType of ['thumbnail', 'reels']) {
+                const fallback = fakeRequests({ body: webInfo(videoMedia()) });
+                const source = await getVideoThumbnailFromMetadata(shortcode, undefined, fallback.request);
+                expect(fallback.calls).toHaveLength(1);
+                expect(source).toBe(imageURL);
+                const metadata = { sourceType, shortcode, timestamp: 1700000000, filetype: 'jpg' };
+                if (!source) throw new Error('Fixture metadata did not return an image');
+                expect(await saveThumbnailFile(source, metadata)).toBe(true);
+                const missing = fakeRequests({ body: webInfo({ ...videoMedia(), image_versions2: { candidates: [] } }) });
+                const missingSource = await getVideoThumbnailFromMetadata(shortcode, undefined, missing.request);
+                expect(missingSource).toBeNull();
+                if (missingSource) await saveThumbnailFile(missingSource, metadata);
+            }
+        });
+    } finally {
+        globalThis.fetch = previousFetch;
+        globalThis.GM_download = previousDownload;
+    }
+    expect(assets).toEqual([imageURL, imageURL]);
+    expect(files).toEqual(Array.from({ length: 2 }, () => ({ name: shortcode + '.jpg', bytes: [...picture] })));
 });
