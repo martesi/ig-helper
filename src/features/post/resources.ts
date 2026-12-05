@@ -64,7 +64,7 @@ function appendModernMediaResources(root: HTMLElement, resource: ModernMedia) {
                 return;
             }
 
-            appendMediaResource(root, { mediaId: media.pk, datetime: media.taken_at, blob: true, path: resource.code, name: 'video', type: 'mp4', username: resource.owner.username, index, href: media.video_versions[0].url, preview: media.image_versions2.candidates[0].url, labelKey: 'VID', label: _i18n('VID') });
+            appendMediaResource(root, { mediaId: media.pk, datetime: media.taken_at, blob: true, path: resource.code, name: 'video', type: 'mp4', username: resource.owner.username, index, href: media.video_versions[0].url, preview: media.image_versions2.candidates[0]?.url, labelKey: 'VID', label: _i18n('VID') });
             if (media.video_dash_manifest) state.GL_mediaDataCache[media.pk] = media;
         });
         return;
@@ -77,7 +77,7 @@ function appendModernMediaResources(root: HTMLElement, resource: ModernMedia) {
     }
 
     if (resource.video_dash_manifest) state.GL_mediaDataCache[resource.pk] = resource;
-    appendMediaResource(root, { mediaId: resource.pk, datetime: resource.taken_at, blob: true, path: resource.code, name: 'video', type: 'mp4', username: resource.owner.username, index: 1, href: resource.video_versions[0].url, preview: resource.image_versions2.candidates[0].url, labelKey: 'VID', label: _i18n('VID') });
+    appendMediaResource(root, { mediaId: resource.pk, datetime: resource.taken_at, blob: true, path: resource.code, name: 'video', type: 'mp4', username: resource.owner.username, index: 1, href: resource.video_versions[0].url, preview: resource.image_versions2.candidates[0]?.url, labelKey: 'VID', label: _i18n('VID') });
 }
 
 function compareImageCandidates(a: { url: string; width?: number }, b: { url: string; width?: number }) {

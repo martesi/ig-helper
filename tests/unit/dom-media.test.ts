@@ -1,5 +1,10 @@
-import { expect, test } from 'bun:test';
-import { extractMediaFromDOM } from '../../src/shared/dom-media';
+import { expect, mock, test } from 'bun:test';
+
+mock.module('../../src/settings/state.ts', () => ({
+    userIdCache: new Map(),
+    state: { GL_logger: [] },
+}));
+const { extractMediaFromDOM } = await import('../../src/shared/dom-media');
 
 test('extractMediaFromDOM extracts video and manifest from video element React fiber', async () => {
     const previousDoc = globalThis.document;
@@ -99,6 +104,35 @@ test('extractMediaFromDOM extracts image post when no video exists', async () =>
         expect(media.code).toBe(shortcode);
         expect(media.media_type).toBe(1);
         expect(media.image_versions2.candidates[0]?.url).toBe(imgUrl);
+    } finally {
+        globalThis.document = previousDoc;
+    }
+});
+
+test('a posterless DOM video keeps its download URL without inventing a thumbnail', () => {
+    const previousDoc = globalThis.document;
+    const shortcode = 'NoPoster123';
+    const videoUrl = 'https://cdn.example.test/video.mp4';
+    const avatar = 'https://cdn.example.test/avatar.jpg';
+    const container = {
+        tagName: 'DIV',
+        dataset: { igHelperPostPath: shortcode },
+        getAttribute: () => null,
+        querySelector: (selector: string) => {
+            if (selector === 'video') return { tagName: 'VIDEO', src: videoUrl, poster: '' };
+            if (selector === 'img[src]') return { src: avatar };
+            return null;
+        },
+    };
+    globalThis.document = {
+        querySelectorAll: () => [container],
+        querySelector: () => container,
+    } as unknown as Document;
+
+    try {
+        const media = extractMediaFromDOM(shortcode);
+        expect(media?.video_versions).toEqual([{ url: videoUrl }]);
+        expect(media?.image_versions2.candidates).toEqual([]);
     } finally {
         globalThis.document = previousDoc;
     }

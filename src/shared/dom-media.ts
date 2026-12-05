@@ -156,8 +156,10 @@ export function extractMediaFromDOM(postPath: string): ModernMedia | null {
         }
 
         if (videoVersions.length > 0) {
-            const poster = video.poster || container.querySelector<HTMLImageElement>('img[src]')?.src || '';
-            const candidates = isMediaURL(poster) ? [{ url: poster }] : [{ url: videoVersions[0].url }];
+            const poster = video.poster;
+            const candidates = isMediaURL(poster) && !videoVersions.some(v => v.url === poster)
+                ? [{ url: poster }]
+                : [];
 
             return {
                 code: postPath,

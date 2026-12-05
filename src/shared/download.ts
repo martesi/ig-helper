@@ -5,10 +5,19 @@ import { updateLoadingBar } from './ui/status.tsx';
 import { Effect } from 'effect';
 import { DownloadError, fetchMedia, managerDownload } from './download-effect.ts';
 import { needsDownloadUserId } from './download-metadata';
+import { thumbnailFileType } from './thumbnail-format';
 import { getSaveFileName as formatSaveFileName, type SaveMetadata } from './download-filename';
 export type { SaveMetadata } from './download-filename';
 
 export function saveFiles(downloadLink: string, metadata: SaveMetadata): Promise<boolean> {
+    return saveMediaFile(downloadLink, metadata, false);
+}
+
+export function saveThumbnailFile(downloadLink: string, metadata: SaveMetadata): Promise<boolean> {
+    return saveMediaFile(downloadLink, metadata, true);
+}
+
+function saveMediaFile(downloadLink: string, metadata: SaveMetadata, thumbnail: boolean): Promise<boolean> {
     const program = Effect.gen(function* () {
         yield* Effect.sleep('50 millis');
         yield* Effect.sync(() => updateLoadingBar(true));
@@ -18,14 +27,20 @@ export function saveFiles(downloadLink: string, metadata: SaveMetadata): Promise
         const { filetype, shortcode, sourceType } = metadata;
         const needsExif = USER_SETTING.MODIFY_RESOURCE_EXIF &&
             filetype === 'jpg' && shortcode && sourceType === 'photo';
-        if (USER_SETTING.USE_EXTERNAL_DOWNLOAD_MODE && !needsExif) {
+        if (USER_SETTING.USE_EXTERNAL_DOWNLOAD_MODE && !needsExif && !thumbnail) {
             yield* managerDownload(downloadLink, getSaveFileName(downloadLink, metadata));
             return true;
         }
 
         const blob = yield* fetchMedia(downloadLink);
         yield* Effect.tryPromise({
-            try: () => createSaveFileElement(downloadLink, blob, metadata),
+            try: async () => {
+                if (!thumbnail) return createSaveFileElement(downloadLink, blob, metadata);
+                const filetype = await thumbnailFileType(blob);
+                if (!filetype) throw new Error('Thumbnail response is not a supported image');
+                const name = getSaveFileName(downloadLink, { ...metadata, filetype });
+                return triggerDownload(blob, name);
+            },
             catch: cause => new DownloadError({
                 operation: 'save', message: 'Could not save the downloaded media.', cause,
             }),

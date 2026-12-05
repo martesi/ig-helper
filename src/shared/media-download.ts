@@ -5,7 +5,7 @@ import { getImageFromCache } from "../features/media/image-cache";
 import { getInstagramImageScale, selectMediaApiImageURL } from './instagram-image';
 import { _i18n } from "./i18n";
 import { logger } from "./logger";
-import { saveFiles, type SaveMetadata } from "./download";
+import { saveFiles, saveThumbnailFile, type SaveMetadata } from "./download";
 import { tryHandleDashFromMediaItem } from "./dash";
 import { openNewTab, replaceSameOriginHost } from "./navigation";
 import { showToast, updateLoadingBar } from "./ui/status.tsx";
@@ -34,12 +34,12 @@ export function saveMediaThumbnail($element: JQuery<Element> | Element, fallback
 
     const mediaId = $link.attr('media-id');
     const cached = USER_SETTING.CAPTURE_IMAGE_VIA_MEDIA_CACHE && mediaId ? getImageFromCache(mediaId) : null;
-    const source = cached ?? $link.find('img').first().attr('src');
+    const source = cached ?? $link.attr('data-preview');
     if (!source) return Promise.resolve(false);
 
     if (cached) logger('[Restore Cached postThumbnail]', mediaId);
 
-    return saveFiles(source, {
+    return saveThumbnailFile(source, {
         username: $link.data('username'),
         sourceType: 'thumbnail',
         timestamp,

@@ -1,6 +1,6 @@
 import $ from 'jquery';
 import { USER_SETTING, state } from "../settings/state";
-import { saveFiles } from "../shared/download";
+import { saveFiles, saveThumbnailFile, type SaveMetadata } from "../shared/download";
 import { openNewTab } from "../shared/navigation";
 import { triggerReactClickHandler } from "../shared/react";
 import { logger } from "../shared/logger";
@@ -8,7 +8,12 @@ import { getBlobMedia } from "../shared/api";
 import { filterResourceData } from "./post/post";
 import { mountReelControls } from "./reel/controls.tsx";
 import { currentRouteScope } from "../shared/route-scope";
+import { showMediaActionFailure } from "../shared/media-download";
 import { runWithLoadingBar } from './loading';
+
+async function saveReelThumbnail(url: string, metadata: SaveMetadata) {
+    if (!await saveThumbnailFile(url, metadata)) throw new Error('Could not save reel thumbnail');
+}
 
 /**
  * onReels
@@ -52,7 +57,7 @@ export async function onReels(isDownload = false, isVideo = false, isPreview = f
                     }
                     else {
                         const type = 'jpg';
-                        await saveFiles(imageUrl, {
+                        await saveReelThumbnail(imageUrl, {
                             username: media.owner.username,
                             sourceType: "reels",
                             timestamp,
@@ -81,12 +86,14 @@ export async function onReels(isDownload = false, isVideo = false, isPreview = f
                     }
                 }
                 else {
+                    const imageUrl = media.image_versions2.candidates[0]?.url;
+                    if (!imageUrl) throw new Error('Reel response has no image URL');
                     if (isPreview) {
-                        openNewTab(media.image_versions2.candidates[0].url);
+                        openNewTab(imageUrl);
                     }
                     else {
                         const type = 'jpg';
-                        await saveFiles(media.image_versions2.candidates[0].url, {
+                        await saveReelThumbnail(imageUrl, {
                             username: media.owner.username,
                             sourceType: "reels",
                             timestamp,
@@ -97,7 +104,10 @@ export async function onReels(isDownload = false, isVideo = false, isPreview = f
                 }
             }
 
-        }).catch(err => logger('onReels()', 'failed', err));
+        }).catch(err => {
+            logger('onReels()', 'failed', err);
+            if (!isVideo) showMediaActionFailure(err, 'Could not save the reel thumbnail.');
+        });
         return;
     }
 

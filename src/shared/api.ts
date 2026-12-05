@@ -298,9 +298,8 @@ function hasUsableModernMedia(media: z.infer<typeof modernMediaSchema>): boolean
     if (media.media_type === 8 && !media.carousel_media?.length) return false;
     const items = media.carousel_media ?? [media];
     return items.length > 0 && items.every(item => {
-        if (!isMediaURL(item.image_versions2.candidates[0]?.url)) return false;
         if (item.media_type === 2 || item.video_versions != null) return isMediaURL(item.video_versions?.[0]?.url);
-        return true;
+        return isMediaURL(item.image_versions2.candidates[0]?.url);
     });
 }
 
