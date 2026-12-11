@@ -39,7 +39,9 @@ test.describe('IG Helper browser E2E', () => {
             }, async () => {
                 await e2e.ensurePostControls();
 
-            const wrapper = e2e.page.locator('.button_wrapper.IG_CONTROL_BAR').first();
+            const wrapper = e2e.page.locator('.button_wrapper.IG_CONTROL_BAR')
+                .filter({ has: e2e.page.locator('.IG_IMAGE_VIEWER') })
+                .first();
 
             const closed = await wrapper.evaluate(host => {
                 const root = host?.shadowRoot;
@@ -69,7 +71,7 @@ test.describe('IG Helper browser E2E', () => {
                 const triggerRect = root?.querySelector('.IG_DW_MAIN')?.getBoundingClientRect();
                 const menuRect = menu?.getBoundingClientRect();
                 return {
-                    viewerOrThumbnail: Boolean(root?.querySelector('.IG_IMAGE_VIEWER, .IG_THUMBNAIL_MAIN')),
+                    viewer: Boolean(root?.querySelector('.IG_IMAGE_VIEWER')),
                     newTab: Boolean(root?.querySelector('.IG_NEWTAB_MAIN')),
                     copy: Boolean(root?.querySelector('.IG_COPY_MAIN')),
                     download: Boolean(root?.querySelector('.IG_DW_MAIN')),
@@ -100,7 +102,7 @@ test.describe('IG Helper browser E2E', () => {
                 };
             });
 
-            expect(controls.viewerOrThumbnail).toBe(true);
+            expect(controls.viewer).toBe(true);
             expect(controls.newTab).toBe(true);
             expect(controls.copy).toBe(true);
             expect(controls.download).toBe(true);
@@ -297,9 +299,7 @@ test.describe('IG Helper browser E2E', () => {
                 FORCE_RESOURCE_VIA_MEDIA: false,
             }, async () => {
                 await e2e.ensurePostControls();
-                const wrapper = e2e.page.locator('.button_wrapper.IG_CONTROL_BAR')
-                    .filter({ hasNot: e2e.page.locator('.IG_THUMBNAIL_MAIN') })
-                    .first();
+                const wrapper = e2e.page.locator('.button_wrapper.IG_CONTROL_BAR').first();
                 await wrapper.waitFor({ state: 'visible', timeout: 15000 });
 
                 const controls = await wrapper.evaluate(host => {

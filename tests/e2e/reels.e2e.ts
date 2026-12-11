@@ -48,7 +48,7 @@ test.describe('IG Helper browser E2E', () => {
                 expect(initial.hosts).toBeGreaterThan(0);
                 expect(initial.downloads).toBeGreaterThan(0);
                 expect(initial.newTabs).toBeGreaterThan(0);
-                expect(initial.thumbnails).toBeGreaterThan(0);
+                expect(initial.thumbnails).toBe(0);
 
                 await e2e.evaluate(`document.querySelector('.IG_REEL_CONTROLS')?.remove()`);
                 await e2e.waitFor(`document.querySelectorAll('.IG_REEL_CONTROLS').length >= ${initial.hosts}`, 5000);
@@ -58,7 +58,7 @@ test.describe('IG Helper browser E2E', () => {
                     controlsComplete: [...document.querySelectorAll('.IG_REEL_CONTROLS')].every(host =>
                         host.shadowRoot?.querySelectorAll('.IG_REELS').length === 1 &&
                         host.shadowRoot?.querySelectorAll('.IG_REELS_NEWTAB').length === 1 &&
-                        host.shadowRoot?.querySelectorAll('.IG_REELS_THUMBNAIL').length === 1
+                        host.shadowRoot?.querySelectorAll('.IG_REELS_THUMBNAIL').length === 0
                     ),
                 })`);
                 expect(remounted.hosts).toBe(initial.hosts);

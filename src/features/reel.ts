@@ -15,11 +15,10 @@ import { runWithLoadingBar } from './loading';
  * @description Trigger user's reels download event or button display event.
  *
  * @param  {Boolean}  isDownload - Check if it is a download operation
- * @param  {Boolean}  isVideo - Check if reel is a video element
  * @param  {Boolean}  isPreview - Check if it is need to open new tab
  * @return {void}
  */
-export async function onReels(isDownload = false, isVideo = false, isPreview = false) {
+export async function onReels(isDownload = false, isPreview = false) {
     if (isDownload) {
         await runWithLoadingBar(async () => {
             const reelsPath = (location.href.split('?').at(0) ?? '').split('instagram.com/reels/').at(-1)?.replaceAll('/', '') ?? '';
@@ -28,7 +27,7 @@ export async function onReels(isDownload = false, isVideo = false, isPreview = f
             if (result.type === 'query_hash') {
                 const media = filterResourceData(result.data);
                 const timestamp = USER_SETTING.RENAME_PUBLISH_DATE ? media.taken_at_timestamp : Date.now();
-                if (isVideo && media.is_video) {
+                if (media.is_video) {
                     if (!media.video_url) throw new Error('Reel response has no video URL');
                     if (isPreview) {
                         openNewTab(media.video_url);
@@ -65,7 +64,7 @@ export async function onReels(isDownload = false, isVideo = false, isPreview = f
             else {
                 const media = filterResourceData(result.data);
                 const timestamp = USER_SETTING.RENAME_PUBLISH_DATE ? media.taken_at : Date.now();
-                if (isVideo && media.video_versions != null) {
+                if (media.video_versions != null) {
                     if (isPreview) {
                         openNewTab(media.video_versions[0].url);
                     }
@@ -131,9 +130,8 @@ function appendReelsButton($main: JQuery<HTMLElement>) {
     const reelControls = findReelActionControls($mainChildren[0]);
     if (reelControls && !reelControls.parent.querySelector(':scope > .IG_REEL_CONTROLS')) {
         mountReelControls(reelControls.parent, reelControls.before, {
-            download: () => onReels(true, true),
-            newTab: USER_SETTING.SHOW_OPEN_IN_NEW_TAB_BUTTON ? () => onReels(true, true, true) : null,
-            thumbnail: () => onReels(true, false),
+            download: () => onReels(true),
+            newTab: USER_SETTING.SHOW_OPEN_IN_NEW_TAB_BUTTON ? () => onReels(true, true) : null,
         });
     }
 
