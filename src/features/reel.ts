@@ -9,6 +9,7 @@ import { filterResourceData } from "./post/post";
 import { mountReelControls } from "./reel/controls.tsx";
 import { currentRouteScope } from "../shared/route-scope";
 import { runWithLoadingBar } from './loading';
+import { findVisibleVideo, saveCurrentVideoFrame } from './media/video-frame';
 
 /**
  * onReels
@@ -128,9 +129,11 @@ export function refreshReelsControls() {
 function appendReelsButton($main: JQuery<HTMLElement>) {
     const $mainChildren = $main.children();
     const reelControls = findReelActionControls($mainChildren[0]);
-    if (reelControls && !reelControls.parent.querySelector(':scope > .IG_REEL_CONTROLS')) {
+    const container = $main[0];
+    if (container && reelControls && !reelControls.parent.querySelector(':scope > .IG_REEL_CONTROLS')) {
         mountReelControls(reelControls.parent, reelControls.before, {
             download: () => onReels(true),
+            saveFrame: () => saveCurrentVideoFrame(findVisibleVideo(container)),
             newTab: USER_SETTING.SHOW_OPEN_IN_NEW_TAB_BUTTON ? () => onReels(true, true) : null,
         });
     }
@@ -279,8 +282,11 @@ function findReelActionControls(main: Element | undefined) {
     let saveIcon: Element | undefined;
 
     while (container && container !== document.body) {
-        saveIcon = Array.from(container.querySelectorAll('svg[aria-label="Save"]'))
-            .find(icon => icon.getBoundingClientRect().width > 0);
+        const icons = Array.from(container.querySelectorAll('svg[aria-label="Save"]'))
+            .filter(icon => icon.getBoundingClientRect().width > 0);
+        // Do not bind a video to a shared ancestor's unrelated action rail.
+        if (icons.length > 1) return null;
+        saveIcon = icons[0];
         if (saveIcon) break;
         container = container.parentElement;
     }

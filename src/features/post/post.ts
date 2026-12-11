@@ -3,6 +3,8 @@ import { DIRECT_DOWNLOAD_MODE_OPTIONS, USER_SETTING, state, resourceCountSelecto
 import { triggerReactClickHandler } from '../../shared/react';
 import { logger } from '../../shared/logger';
 import { mountPostControls } from './controls.tsx';
+import { findVisiblePostVideo, isPostVideoSelected } from './local-image';
+import { saveCurrentVideoFrame } from '../media/video-frame';
 import { currentRouteScope } from '../../shared/route-scope.ts';
 import { openPostImageViewer, openPostResourceInNewTab, copyPostResourceToClipboard, downloadAllPostResources, downloadPostResource } from './actions';
 
@@ -303,31 +305,36 @@ export function createDownloadButton() {
                 const showDownloadAll = resource_count > 1 && USER_SETTING.DIRECT_DOWNLOAD_MODE === DIRECT_DOWNLOAD_MODE_OPTIONS.VISIBLE;
                 const postControlActions = {
                     view: () => openPostImageViewer(controlsMount),
+                    saveFrame: () => saveCurrentVideoFrame(findVisiblePostVideo($mainElement)),
                     newTab: () => openPostResourceInNewTab(controlsMount),
                     copy: () => copyPostResourceToClipboard(controlsMount),
                     downloadAll: () => downloadAllPostResources(controlsMount),
                     download: () => downloadPostResource(controlsMount),
                 };
-                mountPostControls(controlsMount, { showDownloadAll, showMediaPreview: USER_SETTING.SHOW_MEDIA_PREVIEW, mediaType: 'image', actions: postControlActions });
+                const renderPostControls = () => mountPostControls(controlsMount, {
+                    showDownloadAll,
+                    mediaType: isPostVideoSelected($mainElement) ? 'video' : 'image',
+                    actions: postControlActions,
+                });
+                renderPostControls();
 
                 routeScope.setTimeout(() => {
                     if (!routeScope.active) return;
 
                     const checkNodeCallback = (entries: IntersectionObserverEntry[]) => {
                         if (!routeScope.active) return;
+                        if (entries.length) renderPostControls();
                         entries.forEach((entry) => {
                             if (entry.isIntersecting) {
                                 const $targetNode = $(entry.target);
                                 // Check if video?
                                 if ($targetNode.find('video').length > 0) {
                                     $mainElement.removeData('igHelper_displayResourceURL');
-                                    mountPostControls(controlsMount, { showDownloadAll, mediaType: 'video', actions: postControlActions });
                                     initPostVideoFunction($mainElement);
                                 }
                                 else {
                                     const imgSrc = $targetNode.find('img').attr('src');
                                     $mainElement.data('igHelper_displayResourceURL', imgSrc ?? '');
-                                    mountPostControls(controlsMount, { showDownloadAll, mediaType: 'image', actions: postControlActions });
                                 }
                             }
                         });
@@ -336,7 +343,7 @@ export function createDownloadButton() {
                     const observer_i = new IntersectionObserver(checkNodeCallback, {
                         root: $resourceLayout[0],
                         rootMargin: "0px",
-                        threshold: 0.1,
+                        threshold: [0.1, 0.5],
                     });
                     routeScope.defer(() => observer_i.disconnect());
 
