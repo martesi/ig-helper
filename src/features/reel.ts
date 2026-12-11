@@ -133,7 +133,10 @@ function appendReelsButton($main: JQuery<HTMLElement>) {
     if (container && reelControls && !reelControls.parent.querySelector(':scope > .IG_REEL_CONTROLS')) {
         mountReelControls(reelControls.parent, reelControls.before, {
             download: () => onReels(true),
-            saveFrame: () => saveCurrentVideoFrame(findVisibleVideo(container)),
+            saveFrame: reelControls.canSaveFrame ? () => {
+                const video = findVisibleVideo(reelControls.scope);
+                return saveCurrentVideoFrame(video && container.contains(video) ? video : null);
+            } : undefined,
             newTab: USER_SETTING.SHOW_OPEN_IN_NEW_TAB_BUTTON ? () => onReels(true, true) : null,
         });
     }
@@ -280,17 +283,23 @@ function appendReelsButton($main: JQuery<HTMLElement>) {
 function findReelActionControls(main: Element | undefined) {
     let container: Element | null | undefined = main;
     let saveIcon: Element | undefined;
+    let canSaveFrame = false;
 
     while (container && container !== document.body) {
-        const icons = Array.from(container.querySelectorAll('svg[aria-label="Save"]'))
-            .filter(icon => icon.getBoundingClientRect().width > 0);
-        // Do not bind a video to a shared ancestor's unrelated action rail.
-        if (icons.length > 1) return null;
-        saveIcon = icons[0];
+        // Keep existing download controls even if we cannot bind a frame to this rail.
+        for (const icon of container.querySelectorAll('svg[aria-label="Save"]')) {
+            if (icon.getBoundingClientRect().width <= 0) continue;
+            if (saveIcon) {
+                canSaveFrame = false;
+                break;
+            }
+            saveIcon = icon;
+            canSaveFrame = true;
+        }
         if (saveIcon) break;
         container = container.parentElement;
     }
-    if (!saveIcon) return null;
+    if (!saveIcon || !container) return null;
 
     let saveItem = saveIcon;
     while (saveItem.parentElement && !Array.from(saveItem.parentElement.children).some(child =>
@@ -299,5 +308,5 @@ function findReelActionControls(main: Element | undefined) {
         saveItem = saveItem.parentElement;
     }
 
-    return saveItem.parentElement ? { parent: saveItem.parentElement, before: saveItem } : null;
+    return saveItem.parentElement ? { parent: saveItem.parentElement, before: saveItem, scope: container, canSaveFrame } : null;
 }

@@ -107,6 +107,48 @@ test.describe('Save current frame with local video fixtures', { tag: ['@ui', '@e
         await expect(page.getByRole('alert')).toHaveText(/Could not save this frame/);
         expect(downloads).toHaveLength(0);
     });
+
+    test('An ambiguous Reel rail retains download controls and cannot save an unrelated frame', async () => {
+        const primaryRail = (id: string) => `<div class="rail" id="${id}">
+            <span><svg aria-label="Share"></svg></span><span><svg aria-label="Save"></svg></span>
+        </div>`;
+        const clip = (id: string, source: string) => `<div><div>${video(id, source)}</div></div>`;
+        await fixture(page, '/reels/ambiguous-rail/', `
+            <section>
+                ${clip('primary', firstClip)}
+                ${primaryRail('primary-rail')}
+                <aside><svg aria-label="Save"></svg></aside>
+            </section>
+            <section style="display:flex">
+                ${clip('single-rail-first', firstClip)}
+                ${clip('single-rail-second', secondClip)}
+                ${primaryRail('single-rail')}
+            </section>`, `
+                import { refreshReelsControls } from '/src/features/reel.ts';
+                import { USER_SETTING } from '/src/settings/state.ts';
+                USER_SETTING.SHOW_OPEN_IN_NEW_TAB_BUTTON = true;
+                refreshReelsControls();
+            `);
+
+        const primary = page.locator('#primary-rail');
+        await expect(primary.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
+        await expect(primary.getByRole('button', { name: 'Open in New Tab', exact: true })).toBeVisible();
+        await expect(primary.getByRole('button', { name: frameLabel })).toHaveCount(0);
+
+        const shared = page.locator('#single-rail');
+        await expect(shared.getByRole('button', { name: 'Download', exact: true })).toBeVisible();
+        await expect(shared.getByRole('button', { name: 'Open in New Tab', exact: true })).toBeVisible();
+        const frame = shared.getByRole('button', { name: frameLabel });
+        if (await frame.count()) {
+            await goToFrame(page.locator('#single-rail-first'), 0.2);
+            await goToFrame(page.locator('#single-rail-second'), 0.2);
+            const downloads: Download[] = [];
+            page.on('download', download => downloads.push(download));
+            await frame.click();
+            await expect(page.getByRole('status')).toHaveText(/No video frame is ready/);
+            expect(downloads).toHaveLength(0);
+        }
+    });
 });
 
 async function fixture(page: Page, path: string, body: string, script: string) {
