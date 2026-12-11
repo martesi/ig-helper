@@ -7,6 +7,7 @@ import styles from './controls.css?inline';
 
 interface ReelActions {
     download: () => unknown;
+    saveFrame?: () => unknown;
     newTab?: (() => unknown) | null;
 }
 
@@ -19,6 +20,7 @@ export function mountReelControls(parent: HTMLElement, before: Node | null, acti
     render(
         <>
             <ReelControl className="IG_REELS" labelKey="DW" icon={SVG.DOWNLOAD} onClick={actions.download} />
+            {actions.saveFrame && <ReelControl className="IG_SAVE_FRAME" labelKey="SAVE_CURRENT_FRAME" icon={SVG.CAMERA} onClick={actions.saveFrame} />}
             {actions.newTab && <ReelControl className="IG_REELS_NEWTAB" labelKey="NEW_TAB" icon={SVG.NEW_TAB} onClick={actions.newTab} />}
         </>,
         shadow,
