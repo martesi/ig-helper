@@ -18,7 +18,7 @@ interface MediaControlOptions {
     /** Opt-in (posts only): keep the download button visible and tuck the other controls into a menu. */
     collapsible?: boolean;
     actions?: {
-        thumbnail?: () => unknown; view?: () => unknown; newTab?: () => unknown;
+        thumbnail?: () => unknown; view?: () => unknown; newTab?: () => unknown; saveFrame?: () => unknown;
         copy?: () => unknown; downloadAll?: () => unknown; download?: () => unknown;
     };
 }
@@ -138,7 +138,11 @@ function getSecondaryItems({ showDownloadAll, showMediaPreview, showOpenInNewTab
 
     if (mediaType === 'video' && !collapsible && actions.thumbnail) {
         items.push({ key: 'thumbnail', className: 'IG_THUMBNAIL_MAIN', labelKey: 'VIDEO_THUMBNAIL', icon: SVG.THUMBNAIL, onClick: actions.thumbnail });
-    } else if (mediaType === 'image' && showMediaPreview) {
+    }
+    if (mediaType === 'video' && actions.saveFrame) {
+        items.push({ key: 'saveFrame', className: 'IG_SAVE_FRAME', labelKey: 'SAVE_CURRENT_FRAME', icon: SVG.CAMERA, onClick: actions.saveFrame });
+    }
+    if (mediaType === 'image' && showMediaPreview) {
         items.push({ key: 'viewer', className: 'IG_IMAGE_VIEWER', labelKey: 'IMAGE_VIEWER', icon: SVG.FULLSCREEN, onClick: actions.view });
     }
     if (showOpenInNewTab) {

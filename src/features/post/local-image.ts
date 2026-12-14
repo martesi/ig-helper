@@ -4,6 +4,7 @@ import { saveFiles } from '../../shared/download';
 import { showToast } from '../../shared/ui/status.tsx';
 import { getPostShortcodeFromURL } from '../../shared/instagram-path';
 import { selectImageURL } from './image-source';
+import { findVisibleVideo } from '../media/video-frame';
 import { getImageFromCache, mediaIdFromURL } from '../media/image-cache';
 import { preferHigherResolutionImage } from '../../shared/instagram-image';
 
@@ -45,6 +46,12 @@ export function isPostVideoSelected(article: JQuery<Element>): boolean {
     return items.length
         ? Boolean(findVisibleCarouselItem(items)?.querySelector('video'))
         : article.find('video').length > 0;
+}
+
+export function findVisiblePostVideo(article: JQuery<Element>): HTMLVideoElement | null {
+    const items = article.find(resourceCountSelector).toArray();
+    const container = items.length ? findVisibleCarouselItem(items) : article[0];
+    return container ? findVisibleVideo(container) : null;
 }
 
 export function findVisiblePostImage(article: JQuery<Element>): HTMLImageElement | null {
