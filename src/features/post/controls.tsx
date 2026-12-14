@@ -34,7 +34,7 @@ interface MediaControlsProps {
     renderVersion: number;
 }
 
-type SecondaryProps = Pick<MediaControlsProps, 'showDownloadAll' | 'showMediaPreview' | 'showOpenInNewTab' | 'showCopy' | 'mediaType' | 'actions'>;
+type SecondaryProps = Pick<MediaControlsProps, 'showDownloadAll' | 'showMediaPreview' | 'showOpenInNewTab' | 'showCopy' | 'mediaType' | 'collapsible' | 'actions'>;
 
 interface SecondaryItem {
     key: string;
@@ -133,12 +133,12 @@ function SecondaryControls({ items, menu }: { items: SecondaryItem[]; menu?: Men
     );
 }
 
-function getSecondaryItems({ showDownloadAll, showMediaPreview, showOpenInNewTab, showCopy, mediaType, actions }: SecondaryProps): SecondaryItem[] {
+function getSecondaryItems({ showDownloadAll, showMediaPreview, showOpenInNewTab, showCopy, mediaType, collapsible, actions }: SecondaryProps): SecondaryItem[] {
     const items: SecondaryItem[] = [];
 
-    if (mediaType === 'video') {
+    if (mediaType === 'video' && !collapsible && actions.thumbnail) {
         items.push({ key: 'thumbnail', className: 'IG_THUMBNAIL_MAIN', labelKey: 'VIDEO_THUMBNAIL', icon: SVG.THUMBNAIL, onClick: actions.thumbnail });
-    } else if (showMediaPreview) {
+    } else if (mediaType === 'image' && showMediaPreview) {
         items.push({ key: 'viewer', className: 'IG_IMAGE_VIEWER', labelKey: 'IMAGE_VIEWER', icon: SVG.FULLSCREEN, onClick: actions.view });
     }
     if (showOpenInNewTab) {

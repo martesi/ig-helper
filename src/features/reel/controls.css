@@ -3,8 +3,7 @@
 }
 
 .IG_REELS,
-.IG_REELS_NEWTAB,
-.IG_REELS_THUMBNAIL {
+.IG_REELS_NEWTAB {
     width: 24px;
     min-height: 24px;
     height: 24px;
@@ -17,16 +16,14 @@
 }
 
 .IG_REELS:hover,
-.IG_REELS_NEWTAB:hover,
-.IG_REELS_THUMBNAIL:hover {
+.IG_REELS_NEWTAB:hover {
     background: transparent;
     color: inherit;
     transform: scale(1.05);
 }
 
 .IG_REELS svg,
-.IG_REELS_NEWTAB svg,
-.IG_REELS_THUMBNAIL svg {
+.IG_REELS_NEWTAB svg {
     width: 24px;
     height: 24px;
     pointer-events: none;

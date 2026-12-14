@@ -8,7 +8,6 @@ import styles from './controls.css?inline';
 interface ReelActions {
     download: () => unknown;
     newTab?: (() => unknown) | null;
-    thumbnail: () => unknown;
 }
 
 export function mountReelControls(parent: HTMLElement, before: Node | null, actions: ReelActions) {
@@ -21,7 +20,6 @@ export function mountReelControls(parent: HTMLElement, before: Node | null, acti
         <>
             <ReelControl className="IG_REELS" labelKey="DW" icon={SVG.DOWNLOAD} onClick={actions.download} />
             {actions.newTab && <ReelControl className="IG_REELS_NEWTAB" labelKey="NEW_TAB" icon={SVG.NEW_TAB} onClick={actions.newTab} />}
-            <ReelControl className="IG_REELS_THUMBNAIL" labelKey="VIDEO_THUMBNAIL" icon={SVG.THUMBNAIL} onClick={actions.thumbnail} />
         </>,
         shadow,
     );

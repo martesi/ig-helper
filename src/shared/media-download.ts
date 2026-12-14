@@ -25,29 +25,6 @@ export function showMediaActionFailure(error: unknown, fallbackMessage: string) 
     );
 }
 
-export function saveMediaThumbnail($element: JQuery<Element> | Element, fallbackPostPath: string | null = null) {
-    const $link = $($element);
-    let timestamp = Date.now();
-    if (USER_SETTING.RENAME_PUBLISH_DATE && $link.attr('datetime')) {
-        timestamp = Number($link.attr('datetime')) || timestamp;
-    }
-
-    const mediaId = $link.attr('media-id');
-    const cached = USER_SETTING.CAPTURE_IMAGE_VIA_MEDIA_CACHE && mediaId ? getImageFromCache(mediaId) : null;
-    const source = cached ?? $link.find('img').first().attr('src');
-    if (!source) return Promise.resolve(false);
-
-    if (cached) logger('[Restore Cached postThumbnail]', mediaId);
-
-    return saveFiles(source, {
-        username: $link.data('username'),
-        sourceType: 'thumbnail',
-        timestamp,
-        filetype: 'jpg',
-        shortcode: $link.data('path') ?? fallbackPostPath,
-    });
-}
-
 /**
  * triggerLinkElement
  * @description Trigger the link element to start downloading or previewing the resource.

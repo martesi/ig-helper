@@ -1,7 +1,7 @@
 import $ from 'jquery';
 import { Effect } from 'effect';
 import { DIRECT_DOWNLOAD_MODE_OPTIONS, USER_SETTING, state, resourceCountSelector } from '../../settings/state';
-import { triggerLinkElement, saveMediaThumbnail, showMediaActionFailure } from '../../shared/media-download';
+import { triggerLinkElement, showMediaActionFailure } from '../../shared/media-download';
 import { openNewTab, replaceSameOriginHost } from '../../shared/navigation';
 import { showToast } from '../../shared/ui/status.tsx';
 import { logger } from '../../shared/logger';
@@ -12,7 +12,7 @@ import { appendMediaResource } from '../../shared/ui/media-resource.tsx';
 import { mediaIdFromURL } from '../media/image-cache';
 import { openResourcePicker } from '../../shared/ui/resource-picker.tsx';
 import { runWithLoadingBar } from '../loading';
-import { downloadLocalPostImage, findVisiblePostImage, getVisibleNodeIndex } from './local-image';
+import { downloadLocalPostImage, findVisiblePostImage, getVisibleNodeIndex, isPostVideoSelected } from './local-image';
 import { selectImageURL } from './image-source';
 import { getPostShortcodeFromURL as getPostPathFromURL } from '../../shared/instagram-path';
 import { createMediaListDOM, batchDownloadPostFiles } from './resources';
@@ -38,12 +38,14 @@ export async function copyPostResourceToClipboard(target: HTMLElement): Promise<
         return false;
     }
 
-    if ($(target).find('.IG_THUMBNAIL_MAIN').length > 0) {
+    const post = getPostContainerFromButton(target);
+    if (isPostVideoSelected(post)) {
         showToast(_i18n('COPY_MEDIA_UNSUPPORTED'), 'warning');
         return false;
     }
 
-    const url = getCurrentPostImageUrl(target);
+    const image = findVisiblePostImage(post);
+    const url = image ? selectImageURL(image) : null;
     if (!url) {
         showToast(_i18n('COPY_MEDIA_FAILED'));
         return false;
@@ -120,14 +122,6 @@ async function getVisiblePostResource(index: number, postPath: string): Promise<
     const $link = $(root).find(`a[data-globalindex="${index + 1}"]`).first();
     if ($link.length === 0) throw new Error('Current post resource not found');
     return $link;
-}
-
-export function openPostVideoThumbnail(target: HTMLElement) {
-    const index = getVisibleNodeIndex(getPostContainerFromButton(target));
-    return runWithLoadingBar(() => runPostResourceAction('openPostVideoThumbnail', target, async (_article, postPath) => {
-        const $link = await getVisiblePostResource(index, postPath);
-        if (!await saveMediaThumbnail($link, postPath)) throw new Error('Post thumbnail is unavailable');
-    }));
 }
 
 export function openPostResourceInNewTab(target: HTMLElement) {

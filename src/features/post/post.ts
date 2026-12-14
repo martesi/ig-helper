@@ -4,7 +4,7 @@ import { triggerReactClickHandler } from '../../shared/react';
 import { logger } from '../../shared/logger';
 import { mountPostControls } from './controls.tsx';
 import { currentRouteScope } from '../../shared/route-scope.ts';
-import { openPostImageViewer, openPostVideoThumbnail, openPostResourceInNewTab, copyPostResourceToClipboard, downloadAllPostResources, downloadPostResource } from './actions';
+import { openPostImageViewer, openPostResourceInNewTab, copyPostResourceToClipboard, downloadAllPostResources, downloadPostResource } from './actions';
 
 export { getPostContextFromButton } from './actions';
 export { filterResourceData, createMediaListDOM, batchDownloadPostFiles } from './resources';
@@ -303,7 +303,6 @@ export function createDownloadButton() {
                 const showDownloadAll = resource_count > 1 && USER_SETTING.DIRECT_DOWNLOAD_MODE === DIRECT_DOWNLOAD_MODE_OPTIONS.VISIBLE;
                 const postControlActions = {
                     view: () => openPostImageViewer(controlsMount),
-                    thumbnail: () => openPostVideoThumbnail(controlsMount),
                     newTab: () => openPostResourceInNewTab(controlsMount),
                     copy: () => copyPostResourceToClipboard(controlsMount),
                     downloadAll: () => downloadAllPostResources(controlsMount),
@@ -403,7 +402,7 @@ export function createDownloadButton() {
                         });
                     } else {
                         initPostVideoFunction($mainElement);
-                        logger("Cannot find resource list root element, thumbnail and viewer button may not work.");
+                        logger("Cannot find resource list root element, the viewer button may not work.");
                     }
 
                 }, 50);

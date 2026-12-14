@@ -13,7 +13,7 @@
 - Download the resources in the post with one click.
 - Download the resources currently displayed in the post with one click.
 - Open the resource in a new window.
-- Download the video thumbnail.
+- Download Story and Highlight thumbnails.
 - Fetch high-quality photos or videos through the Media API.
 - Disable video looping.
 - Enable the native HTML5 video controller for video resources.

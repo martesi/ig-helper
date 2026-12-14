@@ -40,15 +40,19 @@ export async function downloadLocalPostImage(target: HTMLElement, index: number)
     return true;
 }
 
+export function isPostVideoSelected(article: JQuery<Element>): boolean {
+    const items = article.find(resourceCountSelector).toArray();
+    return items.length
+        ? Boolean(findVisibleCarouselItem(items)?.querySelector('video'))
+        : article.find('video').length > 0;
+}
+
 export function findVisiblePostImage(article: JQuery<Element>): HTMLImageElement | null {
     const items = article.find(resourceCountSelector).toArray();
     if (items.length) {
-        const viewport = items[0]?.parentElement?.parentElement?.parentElement?.getBoundingClientRect();
-        if (!viewport || viewport.width <= 0) return null;
-        const visible = items.map(item => ({ item, width: visibleWidth(item, viewport) }))
-            .sort((a, b) => b.width - a.width)[0];
-        if (!visible || visible.width <= 0 || visible.item.querySelector('video')) return null;
-        return $(visible.item).find<HTMLImageElement>('._aagv img[src], img[alt][src]').first()[0] ?? null;
+        const visible = findVisibleCarouselItem(items);
+        if (!visible || visible.querySelector('video')) return null;
+        return $(visible).find<HTMLImageElement>('._aagv img[src], img[alt][src]').first()[0] ?? null;
     }
 
     if (article.find('video').length) return null;
@@ -56,6 +60,14 @@ export function findVisiblePostImage(article: JQuery<Element>): HTMLImageElement
         const rect = this.getBoundingClientRect();
         return rect.width > 64 && rect.height > 64;
     }).first()[0] ?? null;
+}
+
+function findVisibleCarouselItem(items: Element[]): Element | null {
+    const viewport = items[0]?.parentElement?.parentElement?.parentElement?.getBoundingClientRect();
+    if (!viewport || viewport.width <= 0) return null;
+    const visible = items.map(item => ({ item, width: visibleWidth(item, viewport) }))
+        .sort((a, b) => b.width - a.width)[0];
+    return visible && visible.width > 0 ? visible.item : null;
 }
 
 function visibleWidth(item: Element, viewport: DOMRect): number {
